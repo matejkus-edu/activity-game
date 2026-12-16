@@ -153,6 +153,8 @@ code{background:var(--pole);padding:1px 6px;border-radius:6px;font-size:.92em}
 .members{display:flex;flex-wrap:wrap;gap:6px}
 .member{background:var(--pole);border:1px solid var(--cara);border-radius:999px;padding:6px 11px;font-size:14px;min-height:34px}
 .member:hover{border-color:var(--maslo)}
+.member[draggable=true]{cursor:grab} .member.dragging{opacity:.4}
+.tcard{transition:box-shadow .12s,background .12s} .tcard.drop-over{box-shadow:inset 0 0 0 2px var(--maslo);background:var(--sal3)}
 .setup-foot{display:flex;justify-content:flex-end;align-items:center;gap:16px}
 
 /* správa sad */

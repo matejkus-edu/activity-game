@@ -32,7 +32,7 @@ Pojmy nejsou v tomto repozitáři ani v kódu stránky. Leží v databázi Supab
 2. **Příprava:**
    - vyberte sadu pojmů,
    - vložte jména žáků (jedno na řádek) a zvolte počet skupin a kol,
-   - klikněte na **Rozlosovat skupiny**. Názvy skupin přepíšete kliknutím, kliknutím na jméno přesunete žáka do další skupiny.
+   - klikněte na **Rozlosovat skupiny**. Názvy skupin přepíšete kliknutím. Žáky přetáhněte myší do jiné skupiny (kliknutím na jméno přesunete žáka do další skupiny).
 3. **Připojení:** každá skupina naskenuje QR kód, nebo otevře adresu hry a zadá čtyřpísmenný kód.
 4. **Tah:**
    - aplikace ukáže, která skupina je na řadě a kdo drží mobil,

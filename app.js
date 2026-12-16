@@ -623,9 +623,9 @@
     function renderSetup() {
       var st = S.settings, names = parseStudents();
       var teamsHtml = S.teams.length ? S.teams.map(function (t, i) {
-        return '<div class="tcard"><input class="tname-in" data-bind="teamName" data-team="' + t.id + '" value="' + esc(t.name) + '" aria-label="Název skupiny ' + (i + 1) + '">' +
+        return '<div class="tcard" data-drop="' + t.id + '"><input class="tname-in" data-bind="teamName" data-team="' + t.id + '" value="' + esc(t.name) + '" aria-label="Název skupiny ' + (i + 1) + '">' +
           '<div class="members">' + (t.members.length ? t.members.map(function (m, j) {
-            return '<button class="member" data-act="move" data-team="' + t.id + '" data-idx="' + j + '" title="Kliknutím přesunete do další skupiny">' + esc(m) + '</button>';
+            return '<button class="member" draggable="true" data-act="move" data-team="' + t.id + '" data-idx="' + j + '" title="Přetáhněte do jiné skupiny (kliknutím přesunete do další)">' + esc(m) + '</button>';
           }).join('') : '<span class="muted">bez členů</span>') + '</div></div>';
       }).join('') : '<div class="empty">Vložte jména žáků, zvolte počet skupin a klikněte na <b>Rozlosovat skupiny</b>.</div>';
       var opts = (setsList || []).map(function (s) { return '<option value="' + esc(s.id) + '"' + (curSet && curSet.id === s.id ? ' selected' : '') + '>' + esc(s.title) + '</option>'; }).join('');
@@ -647,7 +647,7 @@
         '<div class="settings">' + numField('Počet skupin', 'groups', st.groups, 2, 8) + numField('Počet kol', 'rounds', st.rounds, 1, 10) +
         numField('Čas na tah (s)', 'turnSec', st.turnSec, 15, 180) + numField('Čas na krádež (s)', 'stealSec', st.stealSec, 5, 60) + '</div>' +
         '<button class="btn primary wide" data-act="draw">Rozlosovat skupiny</button></section>' +
-        '<section class="panel"><h2>3. Skupiny</h2><p class="muted small-p">Názvy skupin přepíšete kliknutím. Kliknutím na jméno přesunete žáka do další skupiny.</p>' +
+        '<section class="panel"><h2>3. Skupiny</h2><p class="muted small-p">Názvy skupin přepíšete kliknutím. Jména žáků přetáhněte myší do jiné skupiny (nebo kliknutím přesunete do další).</p>' +
         '<div class="tcards">' + teamsHtml + '</div></section></div>' +
         '<div class="setup-foot">' + (ready ? '' : '<span class="muted">' + (!curSet ? 'Vyberte sadu pojmů.' : (!S.teams.length ? 'Rozlosujte skupiny.' : 'Sada nemá žádné pojmy.')) + '</span>') +
         '<button class="btn primary big" data-act="toLobby"' + (ready ? '' : ' disabled') + '>Pokračovat: připojení mobilů →</button></div></div>';
@@ -918,6 +918,43 @@
     app.addEventListener('pointerdown', holdOn);
     window.addEventListener('pointerup', holdOff);
     window.addEventListener('pointercancel', holdOff);
+    // přetahování žáků mezi skupinami
+    var dragged = null;
+    function moveMember(fromId, idx, toId, beforeIdx) {
+      var from = team(fromId), to = team(toId); if (!from || !to || !from.members[idx]) return;
+      var m = from.members.splice(idx, 1)[0];
+      if (from === to && beforeIdx != null && beforeIdx > idx) beforeIdx--;
+      if (beforeIdx == null || beforeIdx < 0 || beforeIdx > to.members.length) to.members.push(m); else to.members.splice(beforeIdx, 0, m);
+      save(); render();
+    }
+    function clearDrop() { app.querySelectorAll('.drop-over').forEach(function (el) { el.classList.remove('drop-over'); }); }
+    app.addEventListener('dragstart', function (e) {
+      var m = e.target.closest && e.target.closest('.member'); if (!m) return;
+      dragged = { team: m.getAttribute('data-team'), idx: +m.getAttribute('data-idx') };
+      try { e.dataTransfer.setData('text/plain', m.textContent); e.dataTransfer.effectAllowed = 'move'; } catch (err) { /* ignore */ }
+      m.classList.add('dragging');
+    });
+    app.addEventListener('dragend', function (e) { dragged = null; clearDrop(); var m = e.target.closest && e.target.closest('.member'); if (m) m.classList.remove('dragging'); });
+    app.addEventListener('dragover', function (e) {
+      if (!dragged) return;
+      var card = e.target.closest && e.target.closest('[data-drop]'); if (!card) return;
+      e.preventDefault(); try { e.dataTransfer.dropEffect = 'move'; } catch (err) { /* ignore */ }
+      if (!card.classList.contains('drop-over')) { clearDrop(); card.classList.add('drop-over'); }
+    });
+    app.addEventListener('dragleave', function (e) {
+      var card = e.target.closest && e.target.closest('[data-drop]');
+      if (card && !card.contains(e.relatedTarget)) card.classList.remove('drop-over');
+    });
+    app.addEventListener('drop', function (e) {
+      if (!dragged) return;
+      var card = e.target.closest && e.target.closest('[data-drop]'); if (!card) return;
+      e.preventDefault();
+      var before = e.target.closest('.member'), toId = card.getAttribute('data-drop');
+      var beforeIdx = before && before.getAttribute('data-team') === toId ? +before.getAttribute('data-idx') : null;
+      var d = dragged; dragged = null; clearDrop();
+      if (d.team === toId && (beforeIdx == null || beforeIdx === d.idx)) return;
+      moveMember(d.team, d.idx, toId, beforeIdx);
+    });
     document.addEventListener('keydown', function (e) {
       if (view === 'sets' && ed && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveEditor().catch(function () {}); }
     });
